@@ -1,3 +1,7 @@
+# RimWorld 1.7 Waylith runtime asset bake cache
+Assets.zip
+Assets.zip.*
+
 # Build intermediates
 Source/bin/
 Source/obj/
