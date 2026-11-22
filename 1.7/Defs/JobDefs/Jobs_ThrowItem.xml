@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+	<JobDef>
+		<defName>ThrowItem_ThrowToPawn</defName>
+		<driverClass>ThrowItem.JobDriver_ThrowItem</driverClass>
+		<reportString>throwing TargetB to TargetA.</reportString>
+		<allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+		<alwaysShowWeapon>false</alwaysShowWeapon>
+	</JobDef>
+</Defs>

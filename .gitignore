@@ -1,0 +1,12 @@
+# Build intermediates
+Source/bin/
+Source/obj/
+*.user
+*.suo
+*.pdb
+.vs/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.tmp

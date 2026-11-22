@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+	<name>THROW IT TO ME!!!</name>
+	<author>kuwah</author>
+	<packageId>kuwah.throwitem</packageId>
+	<modVersion>1.0.0</modVersion>
+	<supportedVersions>
+		<li>1.7</li>
+	</supportedVersions>
+	<description>Allows colonists to throw items from their inventory to nearby pawns!
+
+Features:
+- Configurable maximum throw weight and maximum stack count per throw (default count: 1).
+- Throw range scales with the thrower's Shooting skill (configurable base range and per-level bonus).
+- Optional setting to allow throwing over walls when there is no roof blocking the throw (disallowed whenever the thrower, target, or flight path is roofed).
+- Three convenient ways to trigger a throw:
+  1. Select thrower and right-click a nearby pawn.
+  2. Click the "Throw Item" gizmo button on the selected pawn.
+  3. Right-click an inventory item in the Gear tab (supports both Vanilla Gear tab and Nice Inventory Tab).
+- Thrown items fly smoothly in an arc and enter the receiver's inventory directly (or safely drop at their feet if over-encumbered, downed, or unable to catch).
+
+允许殖民者将背包（物品栏）中携带的物品扔给附近的小人！
+
+主要特性：
+- 可在 Mod 设置中自定义单次可投掷的最大重量与最大数量（单次数量默认为 1）。
+- 投掷距离由投掷者的射击技能决定（基础距离与每级射击加成均可调节）。
+- 提供设置切换是否允许隔墙投掷（若起点、终点或飞行路径存在屋顶则始终禁止隔墙投掷）。
+- 支持三种触发方式：
+  1. 选中投掷者后，右键点击目标小人选择要扔的物品。
+  2. 点击底部操作栏的“扔物品”Gizmo 按钮，选择物品后瞄准目标。
+  3. 在装备/物品栏（Gear）面板右键点击背包中的物品，选择“扔给附近小人”（同时兼容原版物品栏与 Nice Inventory Tab）。
+- 物品会以抛物线飞向目标并直接进入对方背包；若对方超重、倒地或无法接住，则自动安全掉落在目标脚下。</description>
+	<modDependencies>
+		<li>
+			<packageId>brrainz.harmony</packageId>
+			<displayName>Harmony</displayName>
+			<steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+		</li>
+	</modDependencies>
+	<loadAfter>
+		<li>brrainz.harmony</li>
+		<li>andromeda.niceinventorytab</li>
+	</loadAfter>
+</ModMetaData>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+	<ThingDef>
+		<defName>ThrowItem_ThrownItem</defName>
+		<label>thrown item</label>
+		<thingClass>ThrowItem.Thing_ThrownItem</thingClass>
+		<category>Projectile</category>
+		<tickerType>Normal</tickerType>
+		<drawerType>RealtimeOnly</drawerType>
+		<altitudeLayer>Projectile</altitudeLayer>
+		<useHitPoints>false</useHitPoints>
+		<neverMultiSelect>true</neverMultiSelect>
+		<selectable>false</selectable>
+		<saveCompressible>false</saveCompressible>
+		<drawOffscreen>true</drawOffscreen>
+	</ThingDef>
+</Defs>

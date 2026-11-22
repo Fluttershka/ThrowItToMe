@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+	<!-- Mod Settings -->
+	<ThrowItem_SettingsCategory>THROW IT TO ME!!!</ThrowItem_SettingsCategory>
+	<ThrowItem_Setting_MaxWeight>Max throw weight: {0} kg</ThrowItem_Setting_MaxWeight>
+	<ThrowItem_Setting_MaxWeightDesc>Maximum total mass of items that can be thrown in a single throw.</ThrowItem_Setting_MaxWeightDesc>
+	<ThrowItem_Setting_MaxCount>Max items per throw: {0}</ThrowItem_Setting_MaxCount>
+	<ThrowItem_Setting_MaxCountDesc>Maximum number of stacked items that can be thrown at once (default: 1).</ThrowItem_Setting_MaxCountDesc>
+	<ThrowItem_Setting_BaseRange>Base throw range (Shooting 0): {0} cells</ThrowItem_Setting_BaseRange>
+	<ThrowItem_Setting_BaseRangeDesc>Base throw distance in cells when the pawn's Shooting skill is 0 (or disabled).</ThrowItem_Setting_BaseRangeDesc>
+	<ThrowItem_Setting_RangePerLevel>Extra range per Shooting level: +{0} cells</ThrowItem_Setting_RangePerLevel>
+	<ThrowItem_Setting_RangePerLevelDesc>Additional throw range granted for each level in the Shooting skill.</ThrowItem_Setting_RangePerLevelDesc>
+	<ThrowItem_Setting_RangePreview>Range preview: Lv.0 = {0} cells | Lv.10 = {1} cells | Lv.20 = {2} cells</ThrowItem_Setting_RangePreview>
+	<ThrowItem_Setting_AllowOverWalls>Allow throwing over walls (unroofed only)</ThrowItem_Setting_AllowOverWalls>
+	<ThrowItem_Setting_AllowOverWallsDesc>When enabled, pawns can lob items over walls and obstacles as long as the thrower, target, and entire flight path have no roof overhead. Direct line-of-sight throws indoors are always allowed.</ThrowItem_Setting_AllowOverWallsDesc>
+	<ThrowItem_Setting_ShowGizmo>Show "Throw Item" gizmo button</ThrowItem_Setting_ShowGizmo>
+	<ThrowItem_Setting_ShowGizmoDesc>Show a command button on selected colonists carrying inventory items to pick an item and target a pawn.</ThrowItem_Setting_ShowGizmoDesc>
+	<ThrowItem_Setting_ThrowSpeed>Throw flight speed: {0} cells/sec</ThrowItem_Setting_ThrowSpeed>
+	<ThrowItem_Setting_ThrowSpeedDesc>Visual flight speed of thrown items in cells per second.</ThrowItem_Setting_ThrowSpeedDesc>
+	<ThrowItem_Setting_ResetDefaults>Reset to defaults</ThrowItem_Setting_ResetDefaults>
+
+	<!-- Gizmo & Menus -->
+	<ThrowItem_GizmoLabel>Throw item</ThrowItem_GizmoLabel>
+	<ThrowItem_GizmoDesc>Throw an item from inventory to a nearby pawn.\nCurrent range: {0} cells (Shooting Lv.{1})\nMax weight: {2} kg | Max count: {3}</ThrowItem_GizmoDesc>
+	<ThrowItem_Menu_ThrowToPawn>Throw item to {0}...</ThrowItem_Menu_ThrowToPawn>
+	<ThrowItem_Menu_ThrowSpecificToPawn>Throw {0} to {1}</ThrowItem_Menu_ThrowSpecificToPawn>
+	<ThrowItem_Menu_ThrowToPawnDisabled>Cannot throw item to {0}: {1}</ThrowItem_Menu_ThrowToPawnDisabled>
+	<ThrowItem_Menu_ThrowToNearbyPawn>Throw to nearby pawn...</ThrowItem_Menu_ThrowToNearbyPawn>
+	<ThrowItem_Menu_ThrowToNearbyPawnDisabled>Cannot throw: {0}</ThrowItem_Menu_ThrowToNearbyPawnDisabled>
+	<ThrowItem_Menu_ItemEntry>{0} ({1} kg)</ThrowItem_Menu_ItemEntry>
+	<ThrowItem_Menu_ItemEntryDisabled>{0} ({1})</ThrowItem_Menu_ItemEntryDisabled>
+	<ThrowItem_Menu_NoThrowableItems>No throwable items in inventory</ThrowItem_Menu_NoThrowableItems>
+	<ThrowItem_Slider_ChooseCount>Throw how many {0}? (x{1}, {2} kg total)</ThrowItem_Slider_ChooseCount>
+
+	<!-- Targeting Overlay -->
+	<ThrowItem_Target_Valid>Throw {0} to {1} ({2} cells)</ThrowItem_Target_Valid>
+	<ThrowItem_Target_ValidOverWall>Lob {0} over wall to {1} ({2} cells)</ThrowItem_Target_ValidOverWall>
+	<ThrowItem_Target_Invalid>Cannot throw: {0}</ThrowItem_Target_Invalid>
+	<ThrowItem_Target_Prompt>Select a nearby pawn to throw {0} (max range: {1} cells)</ThrowItem_Target_Prompt>
+
+	<!-- Fail Reasons -->
+	<ThrowItem_Fail_NotSpawned>not spawned on map</ThrowItem_Fail_NotSpawned>
+	<ThrowItem_Fail_Incapacitated>incapacitated or unable to act</ThrowItem_Fail_Incapacitated>
+	<ThrowItem_Fail_NoManipulation>incapable of manipulation</ThrowItem_Fail_NoManipulation>
+	<ThrowItem_Fail_NotInInventory>item is no longer in inventory</ThrowItem_Fail_NotInInventory>
+	<ThrowItem_Fail_TooHeavy>too heavy ({0} kg &gt; {1} kg limit)</ThrowItem_Fail_TooHeavy>
+	<ThrowItem_Fail_InvalidTarget>invalid target</ThrowItem_Fail_InvalidTarget>
+	<ThrowItem_Fail_HostileTarget>cannot throw to hostile target</ThrowItem_Fail_HostileTarget>
+	<ThrowItem_Fail_OutOfRange>out of range ({0} / {1} cells)</ThrowItem_Fail_OutOfRange>
+	<ThrowItem_Fail_NoLineOfSight>line of sight blocked</ThrowItem_Fail_NoLineOfSight>
+	<ThrowItem_Fail_RoofBlocked>roof overhead blocks throwing over walls</ThrowItem_Fail_RoofBlocked>
+
+	<!-- Messages & Floating Motes -->
+	<ThrowItem_Msg_Cancelled>{0} could not throw {1} to {2}: {3}.</ThrowItem_Msg_Cancelled>
+	<ThrowItem_Mote_Caught>Caught {0}</ThrowItem_Mote_Caught>
+	<ThrowItem_Mote_DroppedOverweight>Too heavy, dropped {0}</ThrowItem_Mote_DroppedOverweight>
+	<ThrowItem_Mote_Dropped>Dropped {0}</ThrowItem_Mote_Dropped>
+</LanguageData>
