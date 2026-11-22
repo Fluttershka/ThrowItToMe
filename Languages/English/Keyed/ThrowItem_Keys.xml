@@ -53,6 +53,6 @@
 	<!-- Messages & Floating Motes -->
 	<ThrowItem_Msg_Cancelled>{0} could not throw {1} to {2}: {3}.</ThrowItem_Msg_Cancelled>
 	<ThrowItem_Mote_Caught>Caught {0}</ThrowItem_Mote_Caught>
-	<ThrowItem_Mote_DroppedOverweight>Too heavy, dropped {0}</ThrowItem_Mote_DroppedOverweight>
+	<ThrowItem_Mote_DroppedOverweight>No space/too heavy, dropped {0}</ThrowItem_Mote_DroppedOverweight>
 	<ThrowItem_Mote_Dropped>Dropped {0}</ThrowItem_Mote_Dropped>
 </LanguageData>

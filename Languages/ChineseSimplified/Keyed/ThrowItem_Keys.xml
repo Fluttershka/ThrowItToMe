@@ -53,6 +53,6 @@
 	<!-- 提示与漂浮文字 -->
 	<ThrowItem_Msg_Cancelled>{0} 无法将 {1} 扔给 {2}：{3}。</ThrowItem_Msg_Cancelled>
 	<ThrowItem_Mote_Caught>接住 {0}</ThrowItem_Mote_Caught>
-	<ThrowItem_Mote_DroppedOverweight>超重，{0} 掉在脚下</ThrowItem_Mote_DroppedOverweight>
+	<ThrowItem_Mote_DroppedOverweight>空间/负重不足，{0} 掉在脚下</ThrowItem_Mote_DroppedOverweight>
 	<ThrowItem_Mote_Dropped>{0} 掉在脚下</ThrowItem_Mote_Dropped>
 </LanguageData>

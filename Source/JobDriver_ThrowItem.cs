@@ -69,6 +69,7 @@ namespace ThrowItem
                     return;
                 }
 
+                CECompatUtility.UpdateInventory(pawn);
                 Thing_ThrownItem.Launch(pawn, target, thrownStack, isOverWall);
             });
         }

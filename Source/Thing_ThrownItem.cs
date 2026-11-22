@@ -193,7 +193,11 @@ namespace ThrowItem
             if (item != null && map != null)
             {
                 string itemLabel = item.LabelShort;
+                int itemCount = item.stackCount;
                 innerContainer.Remove(item);
+
+                // Reset CE-MagazineFed plan slot assignment since the magazine has left its original owner
+                CECompatUtility.ResetMagazinePlanIndex(item);
 
                 IntVec3 dropCell = targetPawn != null && targetPawn.Spawned && targetPawn.Map == map
                     ? targetPawn.Position
@@ -211,15 +215,20 @@ namespace ThrowItem
                     && !targetPawn.Downed
                     && targetPawn.inventory?.innerContainer != null;
 
-                bool overEncumbered = false;
+                bool noCapacity = false;
                 bool addedToInventory = false;
 
                 if (canReceivePawn)
                 {
-                    overEncumbered = MassUtility.WillBeOverEncumberedAfterPickingUp(targetPawn, item, item.stackCount);
-                    if (!overEncumbered)
+                    noCapacity = !CECompatUtility.CanFitInInventory(targetPawn, item);
+                    if (!noCapacity)
                     {
                         addedToInventory = targetPawn.inventory.innerContainer.TryAdd(item, canMergeWithExistingStacks: true);
+                        if (addedToInventory)
+                        {
+                            CECompatUtility.UpdateInventory(targetPawn);
+                            CECompatUtility.NotifyHoldTrackerItem(targetPawn, item, itemCount);
+                        }
                     }
                 }
 
@@ -238,7 +247,7 @@ namespace ThrowItem
                     GenPlace.TryPlaceThing(item, dropCell, map, ThingPlaceMode.Near);
                     SoundDefOf.Standard_Drop.PlayOneShot(new TargetInfo(dropCell, map));
 
-                    string moteKey = overEncumbered ? "ThrowItem_Mote_DroppedOverweight" : "ThrowItem_Mote_Dropped";
+                    string moteKey = noCapacity ? "ThrowItem_Mote_DroppedOverweight" : "ThrowItem_Mote_Dropped";
                     Vector3 motePos = targetPawn != null && targetPawn.Spawned && targetPawn.Map == map
                         ? targetPawn.DrawPos
                         : dropCell.ToVector3Shifted();

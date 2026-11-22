@@ -39,6 +39,8 @@ Features:
 	</modDependencies>
 	<loadAfter>
 		<li>brrainz.harmony</li>
+		<li>CETeam.CombatExtended</li>
+		<li>kuwa.ce.magazinefed</li>
 		<li>andromeda.niceinventorytab</li>
 	</loadAfter>
 </ModMetaData>

@@ -15,7 +15,8 @@ A **RimWorld 1.7** mod that lets colonists throw items from their inventory to n
   1. **Right-click a nearby pawn** while selecting the thrower to pick an item from inventory.
   2. **"Throw Item" Gizmo** on the selected colonist's command bar with live range ring and target feedback.
   3. **Gear / Inventory Tab right-click menu** (`Throw to nearby pawn...`) — supports both the Vanilla Gear tab and **Nice Inventory Tab** (`andromeda.niceinventorytab`).
-- **Smooth Arc & Safe Delivery / 抛物线飞行与安全结算**: Items fly along a parabolic arc directly into the target pawn's inventory (or safely drop at their feet if over-encumbered, downed, or unable to catch) without interrupting the receiver's current job.
+- **Smooth Arc & Safe Delivery / 抛物线飞行与安全结算**: Items fly along a parabolic arc directly into the target pawn's inventory (or safely drop at their feet if over-encumbered, out of bulk/space, downed, or unable to catch) without interrupting the receiver's current job.
+- **Combat Extended & CE - Magazine Fed Soft Compatibility / CE 与弹匣供弹软兼容**: Automatically respects CE `CompInventory` weight + bulk limits, refreshes CE inventory/ammo caches immediately on throw & catch, notifies CE `HoldTracker` for received items, and resets `CE-MagazineFed` magazine `preferredPlanIndex` when thrown to another pawn.
 
 ## Requirements / 前置依赖
 
