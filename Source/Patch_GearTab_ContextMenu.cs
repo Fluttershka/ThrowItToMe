@@ -43,8 +43,9 @@ namespace ThrowItem
     }
 
     /// <summary>
-    /// Adds "Throw to nearby pawn..." to the right-click context menu of inventory items in the vanilla Gear tab.
-    /// If another mod already opened a FloatMenu on right-click, appends to that menu; otherwise opens a new FloatMenu.
+    /// Adds "Throw to nearby pawn..." to the right-click context menu of inventory items and equipped weapons
+    /// in the vanilla Gear tab. If another mod already opened a FloatMenu on right-click, appends to that menu;
+    /// otherwise opens a new FloatMenu.
     /// </summary>
     [HarmonyPatch(typeof(ITab_Pawn_Gear), "DrawThingRow")]
     public static class Patch_VanillaGearTab_DrawThingRow
@@ -75,7 +76,7 @@ namespace ThrowItem
         [HarmonyPriority(Priority.Last)]
         public static void Postfix(ITab_Pawn_Gear __instance, ref float y, float width, Thing thing, bool inventory, RowState __state)
         {
-            if (!inventory || thing == null || __instance == null)
+            if (thing == null || __instance == null)
             {
                 return;
             }
@@ -87,7 +88,17 @@ namespace ThrowItem
             }
 
             Pawn pawn = SelPawnGetter?.Invoke(__instance, null) as Pawn;
-            if (pawn == null || !pawn.Spawned || !pawn.IsColonistPlayerControlled || !ThrowUtility.IsInPawnInventory(pawn, thing))
+            if (pawn == null || !pawn.Spawned || !pawn.IsColonistPlayerControlled)
+            {
+                return;
+            }
+
+            // Allow inventory items and equipped weapons (but not worn apparel)
+            bool isSupportedRow = inventory
+                ? ThrowUtility.IsInPawnInventory(pawn, thing)
+                : ThrowUtility.IsEquippedWeapon(pawn, thing);
+
+            if (!isSupportedRow)
             {
                 return;
             }
@@ -118,7 +129,8 @@ namespace ThrowItem
 
     /// <summary>
     /// Soft compatibility patch for Nice Inventory Tab (andromeda.niceinventorytab),
-    /// appending "Throw to nearby pawn..." directly into its inventory item right-click context menu.
+    /// appending "Throw to nearby pawn..." directly into its right-click context menu
+    /// for both inventory items and equipped weapons.
     /// </summary>
     public static class Patch_NiceInventoryTab_ContextMenu
     {
@@ -127,7 +139,7 @@ namespace ThrowItem
 
         private static FieldInfo eqItemThingField;
         private static FieldInfo eqItemPawnField;
-        private static FieldInfo eqItemIsInventoryField;
+        private static FieldInfo eqItemGeometryField;
 
         public static void ApplyPatches(Harmony harmony)
         {
@@ -152,10 +164,10 @@ namespace ThrowItem
             {
                 eqItemThingField = AccessTools.Field(eqItemType, "Item");
                 eqItemPawnField = AccessTools.Field(eqItemType, "pawn");
-                eqItemIsInventoryField = AccessTools.Field(eqItemType, "Inventory");
+                eqItemGeometryField = AccessTools.Field(eqItemType, "Geometry");
 
                 MethodInfo drawMethod = AccessTools.Method(eqItemType, "Draw");
-                if (drawMethod != null && eqItemThingField != null && eqItemPawnField != null && eqItemIsInventoryField != null)
+                if (drawMethod != null && eqItemThingField != null && eqItemPawnField != null)
                 {
                     harmony.Patch(
                         drawMethod,
@@ -194,16 +206,10 @@ namespace ThrowItem
             __state = Find.WindowStack?.FloatMenu;
         }
 
+        [HarmonyPriority(Priority.Last)]
         private static void EquippedItem_Draw_Postfix(object __instance, FloatMenu __state)
         {
-            FloatMenu currentMenu = Find.WindowStack?.FloatMenu;
-            if (currentMenu == null || currentMenu == __state || __instance == null)
-            {
-                return;
-            }
-
-            bool isInventory = eqItemIsInventoryField != null && (bool)eqItemIsInventoryField.GetValue(__instance);
-            if (!isInventory)
+            if (__instance == null)
             {
                 return;
             }
@@ -215,8 +221,34 @@ namespace ThrowItem
                 return;
             }
 
-            FloatMenuOption opt = ThrowUtility.BuildGearContextMenuOption(pawn, item);
-            FloatMenuAppendUtility.TryAppendOption(currentMenu, opt);
+            // Support both inventory items and equipped weapons (excluding worn apparel)
+            if (!ThrowUtility.IsThrowableSourceOnPawn(pawn, item))
+            {
+                return;
+            }
+
+            FloatMenu currentMenu = Find.WindowStack?.FloatMenu;
+            if (currentMenu != null && currentMenu != __state)
+            {
+                FloatMenuOption opt = ThrowUtility.BuildGearContextMenuOption(pawn, item);
+                FloatMenuAppendUtility.TryAppendOption(currentMenu, opt);
+                return;
+            }
+
+            // Fallback: if NiceInventoryTab did not open a FloatMenu for an equipped weapon on right-click, open one ourselves
+            if (eqItemGeometryField != null && eqItemGeometryField.GetValue(__instance) is Rect geom)
+            {
+                Event curEvent = Event.current;
+                if (curEvent != null && curEvent.type == EventType.MouseDown && curEvent.button == 1 && Mouse.IsOver(geom))
+                {
+                    FloatMenuOption opt = ThrowUtility.BuildGearContextMenuOption(pawn, item);
+                    if (opt != null)
+                    {
+                        curEvent.Use();
+                        Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption> { opt }));
+                    }
+                }
+            }
         }
     }
 }

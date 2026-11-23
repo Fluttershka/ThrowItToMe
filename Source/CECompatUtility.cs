@@ -23,6 +23,10 @@ namespace ThrowItem
         private static readonly Type CemfMagazineType;
         private static readonly FieldInfo PreferredPlanIndexField;
 
+        private static readonly Type CemfCompWeaponMagazineType;
+        private static readonly FieldInfo PendingSelectedMagField;
+        private static readonly FieldInfo InsertedMagPlanIndexField;
+
         public static bool IsCEActive => CompInventoryType != null;
         public static bool IsCEMagazineFedActive => CemfMagazineType != null;
 
@@ -51,6 +55,13 @@ namespace ThrowItem
             if (CemfMagazineType != null)
             {
                 PreferredPlanIndexField = AccessTools.Field(CemfMagazineType, "preferredPlanIndex");
+            }
+
+            CemfCompWeaponMagazineType = AccessTools.TypeByName("CE_MagazineFed.CompWeaponMagazine");
+            if (CemfCompWeaponMagazineType != null)
+            {
+                PendingSelectedMagField = AccessTools.Field(CemfCompWeaponMagazineType, "pendingSelectedMag");
+                InsertedMagPlanIndexField = AccessTools.Field(CemfCompWeaponMagazineType, "insertedMagPlanIndex");
             }
         }
 
@@ -165,6 +176,36 @@ namespace ThrowItem
             catch (Exception ex)
             {
                 Log.WarningOnce($"[ThrowItem] Failed to reset CE-MagazineFed preferredPlanIndex: {ex.Message}", 73910423);
+            }
+        }
+
+        /// <summary>
+        /// Clears owner-specific CE-MagazineFed weapon references (pendingSelectedMag &amp; insertedMagPlanIndex)
+        /// when a firearm is thrown to another pawn, while preserving the inserted magazine and loaded rounds.
+        /// </summary>
+        public static void OnWeaponThrownFromOwner(Thing item)
+        {
+            if (CemfCompWeaponMagazineType == null || item is not ThingWithComps twc || twc.AllComps == null)
+            {
+                return;
+            }
+
+            try
+            {
+                List<ThingComp> comps = twc.AllComps;
+                for (int i = 0; i < comps.Count; i++)
+                {
+                    ThingComp comp = comps[i];
+                    if (comp != null && CemfCompWeaponMagazineType.IsInstanceOfType(comp))
+                    {
+                        PendingSelectedMagField?.SetValue(comp, null);
+                        InsertedMagPlanIndexField?.SetValue(comp, -1);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.WarningOnce($"[ThrowItem] Failed to sanitize CE-MagazineFed CompWeaponMagazine on thrown weapon: {ex.Message}", 73910425);
             }
         }
 

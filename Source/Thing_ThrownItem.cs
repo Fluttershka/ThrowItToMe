@@ -196,8 +196,9 @@ namespace ThrowItem
                 int itemCount = item.stackCount;
                 innerContainer.Remove(item);
 
-                // Reset CE-MagazineFed plan slot assignment since the magazine has left its original owner
+                // Reset owner-specific CE-MagazineFed metadata since the item has left its original owner
                 CECompatUtility.ResetMagazinePlanIndex(item);
+                CECompatUtility.OnWeaponThrownFromOwner(item);
 
                 IntVec3 dropCell = targetPawn != null && targetPawn.Spawned && targetPawn.Map == map
                     ? targetPawn.Position
@@ -212,10 +213,10 @@ namespace ThrowItem
                     && targetPawn.Spawned
                     && targetPawn.Map == map
                     && !targetPawn.Dead
-                    && !targetPawn.Downed
-                    && targetPawn.inventory?.innerContainer != null;
+                    && !targetPawn.Downed;
 
                 bool noCapacity = false;
+                bool equippedAsPrimary = false;
                 bool addedToInventory = false;
 
                 if (canReceivePawn)
@@ -223,16 +224,44 @@ namespace ThrowItem
                     noCapacity = !CECompatUtility.CanFitInInventory(targetPawn, item);
                     if (!noCapacity)
                     {
-                        addedToInventory = targetPawn.inventory.innerContainer.TryAdd(item, canMergeWithExistingStacks: true);
-                        if (addedToInventory)
+                        // If receiving a weapon while unarmed, automatically equip it when eligible
+                        if (CanAutoEquipWeapon(targetPawn, item) && item is ThingWithComps weapon)
                         {
+                            targetPawn.equipment.AddEquipment(weapon);
+                            equippedAsPrimary = true;
+
                             CECompatUtility.UpdateInventory(targetPawn);
-                            CECompatUtility.NotifyHoldTrackerItem(targetPawn, item, itemCount);
+                            CECompatUtility.NotifyHoldTrackerItem(targetPawn, weapon, itemCount);
+                            SidearmsCompatUtility.InformOfAddedPrimary(targetPawn, weapon);
+                        }
+                        else if (targetPawn.inventory?.innerContainer != null)
+                        {
+                            addedToInventory = targetPawn.inventory.innerContainer.TryAdd(item, canMergeWithExistingStacks: true);
+                            if (addedToInventory)
+                            {
+                                CECompatUtility.UpdateInventory(targetPawn);
+                                CECompatUtility.NotifyHoldTrackerItem(targetPawn, item, itemCount);
+                                if (item.def.IsWeapon)
+                                {
+                                    SidearmsCompatUtility.InformOfAddedSidearm(targetPawn, item);
+                                }
+                            }
                         }
                     }
                 }
 
-                if (addedToInventory)
+                if (equippedAsPrimary)
+                {
+                    SoundDef equipSound = item.def.soundInteract ?? SoundDefOf.Standard_Drop;
+                    equipSound.PlayOneShot(new TargetInfo(targetPawn.Position, map));
+                    MoteMaker.ThrowText(
+                        targetPawn.DrawPos,
+                        map,
+                        "ThrowItem_Mote_CaughtAndEquipped".Translate(itemLabel),
+                        new Color(0.55f, 0.95f, 1.0f),
+                        2.2f);
+                }
+                else if (addedToInventory)
                 {
                     SoundDefOf.Standard_Drop.PlayOneShot(new TargetInfo(targetPawn.Position, map));
                     MoteMaker.ThrowText(
@@ -264,6 +293,49 @@ namespace ThrowItem
             {
                 Destroy(DestroyMode.Vanish);
             }
+        }
+
+        private static bool CanAutoEquipWeapon(Pawn receiver, Thing item)
+        {
+            if (receiver == null || item is not ThingWithComps weapon || !weapon.def.IsWeapon)
+            {
+                return false;
+            }
+
+            if (receiver.equipment == null || receiver.equipment.Primary != null)
+            {
+                return false;
+            }
+
+            if (receiver.InMentalState)
+            {
+                return false;
+            }
+
+            if (receiver.health?.capacities == null || !receiver.health.capacities.CapableOf(PawnCapacityDefOf.Manipulation))
+            {
+                return false;
+            }
+
+            // Respect vanilla equipment eligibility (biocoding, persona bond, ideology/role, genes, violence incapability, quest lodgers)
+            if (!EquipmentUtility.CanEquip(weapon, receiver, out _, checkBonded: true))
+            {
+                return false;
+            }
+
+            // Do not auto-equip persona weapons that would silently force a permanent bond
+            if (EquipmentUtility.AlreadyBondedToWeapon(weapon, receiver) == false
+                && weapon.TryGetComp<CompBladelinkWeapon>() != null)
+            {
+                // If the weapon has a bladelink comp and is not yet bonded to this receiver, put in inventory instead of force-bonding
+                CompBladelinkWeapon bladelink = weapon.TryGetComp<CompBladelinkWeapon>();
+                if (bladelink.CodedPawn == null)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public override void Destroy(DestroyMode mode = DestroyMode.Vanish)

@@ -3,7 +3,7 @@
 	<!-- Mod 设置 -->
 	<ThrowItem_SettingsCategory>THROW IT TO ME!!!</ThrowItem_SettingsCategory>
 	<ThrowItem_Setting_MaxWeight>单次可扔最大重量：{0} kg</ThrowItem_Setting_MaxWeight>
-	<ThrowItem_Setting_MaxWeightDesc>限制单次投掷的物品总重量上限（超过该重量的物品无法扔出）。</ThrowItem_Setting_MaxWeightDesc>
+	<ThrowItem_Setting_MaxWeightDesc>限制单次投掷的物品总重量上限（超过该重量的物品或武器无法扔出）。</ThrowItem_Setting_MaxWeightDesc>
 	<ThrowItem_Setting_MaxCount>单次可扔最大数量：{0}</ThrowItem_Setting_MaxCount>
 	<ThrowItem_Setting_MaxCountDesc>限制单次投掷的堆叠物品数量上限（默认为 1）。</ThrowItem_Setting_MaxCountDesc>
 	<ThrowItem_Setting_BaseRange>基础投掷距离（射击 0 级）：{0} 格</ThrowItem_Setting_BaseRange>
@@ -11,25 +11,26 @@
 	<ThrowItem_Setting_RangePerLevel>每级射击增加距离：+{0} 格</ThrowItem_Setting_RangePerLevel>
 	<ThrowItem_Setting_RangePerLevelDesc>每提升 1 级射击技能所增加的投掷距离。</ThrowItem_Setting_RangePerLevelDesc>
 	<ThrowItem_Setting_RangePreview>当前射程预览：射击 0 级 = {0} 格 | 射击 10 级 = {1} 格 | 射击 20 级 = {2} 格</ThrowItem_Setting_RangePreview>
-	<ThrowItem_Setting_AllowOverWalls>允许隔墙扔物品（仅限无屋顶时）</ThrowItem_Setting_AllowOverWalls>
-	<ThrowItem_Setting_AllowOverWallsDesc>开启后，只要投掷者、目标小人以及整条飞行路径上方均没有屋顶，即可高抛越过墙体等障碍物投掷物品。室内无遮挡的直线平抛始终允许。</ThrowItem_Setting_AllowOverWallsDesc>
+	<ThrowItem_Setting_AllowOverWalls>允许隔墙扔物品（起终点无屋顶且不越厚岩顶）</ThrowItem_Setting_AllowOverWalls>
+	<ThrowItem_Setting_AllowOverWallsDesc>开启后，只要投掷者所在格与目标所在格均无屋顶，且飞行路径不经过厚岩顶，即可高抛越过墙体与普通屋顶投掷物品。非隔墙（有直接视线）时无论是否有屋顶均允许投掷。</ThrowItem_Setting_AllowOverWallsDesc>
 	<ThrowItem_Setting_ShowGizmo>在底部操作栏显示“扔物品”按钮</ThrowItem_Setting_ShowGizmo>
-	<ThrowItem_Setting_ShowGizmoDesc>选中背包中有物品的殖民者时，在底部操作栏显示快捷“扔物品”Gizmo 按钮。</ThrowItem_Setting_ShowGizmoDesc>
+	<ThrowItem_Setting_ShowGizmoDesc>选中背包有物品或已装备武器的殖民者时，在底部操作栏显示快捷“扔物品”Gizmo 按钮。</ThrowItem_Setting_ShowGizmoDesc>
 	<ThrowItem_Setting_ThrowSpeed>投掷飞行速度：{0} 格/秒</ThrowItem_Setting_ThrowSpeed>
 	<ThrowItem_Setting_ThrowSpeedDesc>物品被扔出后在空中飞行的动画速度（格/秒）。</ThrowItem_Setting_ThrowSpeedDesc>
 	<ThrowItem_Setting_ResetDefaults>恢复默认设置</ThrowItem_Setting_ResetDefaults>
 
 	<!-- 按钮与菜单 -->
 	<ThrowItem_GizmoLabel>扔物品</ThrowItem_GizmoLabel>
-	<ThrowItem_GizmoDesc>将背包中的物品扔给附近的小人。\n当前射程：{0} 格（射击 {1} 级）\n重量上限：{2} kg | 数量上限：{3}</ThrowItem_GizmoDesc>
+	<ThrowItem_GizmoDesc>将背包中的物品或装备中的武器扔给附近的小人。\n当前射程：{0} 格（射击 {1} 级）\n重量上限：{2} kg | 数量上限：{3}</ThrowItem_GizmoDesc>
 	<ThrowItem_Menu_ThrowToPawn>扔物品给 {0}...</ThrowItem_Menu_ThrowToPawn>
 	<ThrowItem_Menu_ThrowSpecificToPawn>将 {0} 扔给 {1}</ThrowItem_Menu_ThrowSpecificToPawn>
 	<ThrowItem_Menu_ThrowToPawnDisabled>无法扔物品给 {0}：{1}</ThrowItem_Menu_ThrowToPawnDisabled>
 	<ThrowItem_Menu_ThrowToNearbyPawn>扔给附近小人...</ThrowItem_Menu_ThrowToNearbyPawn>
 	<ThrowItem_Menu_ThrowToNearbyPawnDisabled>无法投掷：{0}</ThrowItem_Menu_ThrowToNearbyPawnDisabled>
+	<ThrowItem_Menu_EquippedTag>{0} [已装备]</ThrowItem_Menu_EquippedTag>
 	<ThrowItem_Menu_ItemEntry>{0}（{1} kg）</ThrowItem_Menu_ItemEntry>
 	<ThrowItem_Menu_ItemEntryDisabled>{0}（{1}）</ThrowItem_Menu_ItemEntryDisabled>
-	<ThrowItem_Menu_NoThrowableItems>背包中没有可投掷的物品</ThrowItem_Menu_NoThrowableItems>
+	<ThrowItem_Menu_NoThrowableItems>没有可投掷的物品或武器</ThrowItem_Menu_NoThrowableItems>
 	<ThrowItem_Slider_ChooseCount>要扔出多少个 {0}？（x{1}，共 {2} kg）</ThrowItem_Slider_ChooseCount>
 
 	<!-- 瞄准提示 -->
@@ -42,17 +43,20 @@
 	<ThrowItem_Fail_NotSpawned>未在地图上</ThrowItem_Fail_NotSpawned>
 	<ThrowItem_Fail_Incapacitated>倒地或无法行动</ThrowItem_Fail_Incapacitated>
 	<ThrowItem_Fail_NoManipulation>缺乏操作能力</ThrowItem_Fail_NoManipulation>
-	<ThrowItem_Fail_NotInInventory>物品已不在背包中</ThrowItem_Fail_NotInInventory>
+	<ThrowItem_Fail_NotInInventory>物品已不在背包或装备栏中</ThrowItem_Fail_NotInInventory>
+	<ThrowItem_Fail_CannotUnequip>无法卸下该装备</ThrowItem_Fail_CannotUnequip>
 	<ThrowItem_Fail_TooHeavy>物品过重（{0} kg &gt; 上限 {1} kg）</ThrowItem_Fail_TooHeavy>
 	<ThrowItem_Fail_InvalidTarget>无效目标</ThrowItem_Fail_InvalidTarget>
 	<ThrowItem_Fail_HostileTarget>不能扔给敌对目标</ThrowItem_Fail_HostileTarget>
 	<ThrowItem_Fail_OutOfRange>超出射程（{0} / {1} 格）</ThrowItem_Fail_OutOfRange>
 	<ThrowItem_Fail_NoLineOfSight>视线受阻</ThrowItem_Fail_NoLineOfSight>
-	<ThrowItem_Fail_RoofBlocked>有屋顶阻挡，无法隔墙投掷</ThrowItem_Fail_RoofBlocked>
+	<ThrowItem_Fail_RoofBlocked>投掷者或目标上方有屋顶，无法隔墙投掷</ThrowItem_Fail_RoofBlocked>
+	<ThrowItem_Fail_ThickRoofBlocked>飞行路径存在厚岩顶，无法越过投掷</ThrowItem_Fail_ThickRoofBlocked>
 
 	<!-- 提示与漂浮文字 -->
 	<ThrowItem_Msg_Cancelled>{0} 无法将 {1} 扔给 {2}：{3}。</ThrowItem_Msg_Cancelled>
 	<ThrowItem_Mote_Caught>接住 {0}</ThrowItem_Mote_Caught>
+	<ThrowItem_Mote_CaughtAndEquipped>接住并装备 {0}</ThrowItem_Mote_CaughtAndEquipped>
 	<ThrowItem_Mote_DroppedOverweight>空间/负重不足，{0} 掉在脚下</ThrowItem_Mote_DroppedOverweight>
 	<ThrowItem_Mote_Dropped>{0} 掉在脚下</ThrowItem_Mote_Dropped>
 </LanguageData>

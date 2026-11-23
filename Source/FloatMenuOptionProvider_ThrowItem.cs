@@ -20,7 +20,7 @@ namespace ThrowItem
                 return false;
             }
 
-            return pawn.IsColonistPlayerControlled && ThrowUtility.HasAnyInventoryItems(pawn);
+            return pawn.IsColonistPlayerControlled && ThrowUtility.HasAnyThrowableSources(pawn);
         }
 
         public override bool TargetPawnValid(Pawn pawn, FloatMenuContext context)
@@ -52,7 +52,7 @@ namespace ThrowItem
                 yield break;
             }
 
-            if (!ThrowUtility.HasAnyInventoryItems(thrower))
+            if (!ThrowUtility.HasAnyThrowableSources(thrower))
             {
                 yield break;
             }
@@ -65,19 +65,14 @@ namespace ThrowItem
                 yield break;
             }
 
-            // Collect throwable items to see if we can offer a quick one-click option
+            // Collect throwable items (equipped weapons + inventory items)
             Thing singleThrowableItem = null;
             int throwableItemTypes = 0;
-            int totalInventoryItems = 0;
+            int totalSourceItems = 0;
 
-            foreach (Thing item in thrower.inventory.innerContainer)
+            foreach (Thing item in ThrowUtility.GetThrowableSourceItems(thrower))
             {
-                if (item == null || item.Destroyed)
-                {
-                    continue;
-                }
-
-                totalInventoryItems++;
+                totalSourceItems++;
                 if (ThrowUtility.GetMaxThrowableCount(thrower, item, out _) > 0)
                 {
                     throwableItemTypes++;
@@ -85,7 +80,7 @@ namespace ThrowItem
                 }
             }
 
-            if (totalInventoryItems == 0)
+            if (totalSourceItems == 0)
             {
                 yield break;
             }
@@ -100,7 +95,7 @@ namespace ThrowItem
                 yield break;
             }
 
-            // Quick one-click option when the thrower only carries one throwable item type
+            // Quick one-click option when the thrower only has one throwable item/weapon
             if (throwableItemTypes == 1 && singleThrowableItem != null)
             {
                 Thing itemToThrow = singleThrowableItem;

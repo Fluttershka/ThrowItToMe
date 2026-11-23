@@ -18,7 +18,7 @@ namespace ThrowItem
         public override bool TryMakePreToilReservations(bool errorOnFailed)
         {
             // Do not reserve the target pawn (avoid interrupting what the receiver is doing)
-            // and the thrown item is already in the thrower's own inventory.
+            // and the thrown item is already carried or equipped by the thrower.
             return true;
         }
 
@@ -26,7 +26,7 @@ namespace ThrowItem
         {
             this.FailOn(() => !ThrowUtility.CanThrowerThrow(pawn, out _));
             this.FailOn(() => TargetPawn == null || !TargetPawn.Spawned || TargetPawn.Map != pawn.Map || TargetPawn.Dead);
-            this.FailOn(() => !ThrowUtility.IsInPawnInventory(pawn, ItemToThrow));
+            this.FailOn(() => !ThrowUtility.IsThrowableSourceOnPawn(pawn, ItemToThrow));
 
             // Brief windup facing the target pawn
             Toil windup = Toils_General.Wait(ThrowWindupTicks, TargetPawnInd);
@@ -60,13 +60,38 @@ namespace ThrowItem
                     return;
                 }
 
-                int requestedCount = job.count > 0 ? job.count : 1;
-                int actualCount = Mathf.Clamp(requestedCount, 1, Mathf.Min(maxAllowed, item.stackCount));
-
-                Thing thrownStack = item.SplitOff(actualCount);
-                if (thrownStack == null)
+                Thing thrownStack;
+                if (ThrowUtility.IsEquippedWeapon(pawn, item) && item is ThingWithComps equippedWeapon)
                 {
-                    return;
+                    // Notify Simple Sidearms that this weapon is intentionally being given away
+                    SidearmsCompatUtility.InformOfDroppedSidearm(pawn, equippedWeapon, intentional: true);
+
+                    // Properly unequip via Pawn_EquipmentTracker so all vanilla/mod removal hooks fire
+                    pawn.equipment.Remove(equippedWeapon);
+
+                    // Sanitize owner-specific CE-MagazineFed references while keeping loaded magazine/rounds intact
+                    CECompatUtility.OnWeaponThrownFromOwner(equippedWeapon);
+
+                    thrownStack = equippedWeapon;
+                }
+                else
+                {
+                    int requestedCount = job.count > 0 ? job.count : 1;
+                    int actualCount = Mathf.Clamp(requestedCount, 1, Mathf.Min(maxAllowed, item.stackCount));
+
+                    // If throwing an entire weapon stack out of inventory (e.g. a Simple Sidearms sidearm),
+                    // inform Simple Sidearms so the thrower does not try to re-acquire it
+                    if (item.def.IsWeapon && actualCount >= item.stackCount)
+                    {
+                        SidearmsCompatUtility.InformOfDroppedSidearm(pawn, item, intentional: true);
+                        CECompatUtility.OnWeaponThrownFromOwner(item);
+                    }
+
+                    thrownStack = item.SplitOff(actualCount);
+                    if (thrownStack == null)
+                    {
+                        return;
+                    }
                 }
 
                 CECompatUtility.UpdateInventory(pawn);

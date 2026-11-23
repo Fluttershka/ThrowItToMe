@@ -67,11 +67,84 @@ namespace ThrowItem
             return pawn.inventory.innerContainer.Contains(item);
         }
 
+        public static bool IsEquippedWeapon(Pawn pawn, Thing item)
+        {
+            if (pawn?.equipment == null || item == null || item.Destroyed)
+            {
+                return false;
+            }
+
+            return item is ThingWithComps eq && pawn.equipment.Contains(eq);
+        }
+
+        public static bool IsThrowableSourceOnPawn(Pawn pawn, Thing item)
+        {
+            return IsInPawnInventory(pawn, item) || IsEquippedWeapon(pawn, item);
+        }
+
+        public static bool HasAnyThrowableSources(Pawn pawn)
+        {
+            if (pawn == null)
+            {
+                return false;
+            }
+
+            if (pawn.equipment?.AllEquipmentListForReading != null && pawn.equipment.AllEquipmentListForReading.Count > 0)
+            {
+                return true;
+            }
+
+            return pawn.inventory?.innerContainer != null && pawn.inventory.innerContainer.Count > 0;
+        }
+
+        public static IEnumerable<Thing> GetThrowableSourceItems(Pawn pawn)
+        {
+            if (pawn == null)
+            {
+                yield break;
+            }
+
+            if (pawn.equipment?.AllEquipmentListForReading != null)
+            {
+                List<ThingWithComps> equipped = pawn.equipment.AllEquipmentListForReading;
+                for (int i = 0; i < equipped.Count; i++)
+                {
+                    ThingWithComps eq = equipped[i];
+                    if (eq != null && !eq.Destroyed)
+                    {
+                        yield return eq;
+                    }
+                }
+            }
+
+            if (pawn.inventory?.innerContainer != null)
+            {
+                ThingOwner<Thing> inv = pawn.inventory.innerContainer;
+                for (int i = 0; i < inv.Count; i++)
+                {
+                    Thing item = inv[i];
+                    if (item != null && !item.Destroyed)
+                    {
+                        yield return item;
+                    }
+                }
+            }
+        }
+
         public static int GetMaxThrowableCount(Pawn thrower, Thing item, out string failReason)
         {
-            if (!IsInPawnInventory(thrower, item))
+            bool inInventory = IsInPawnInventory(thrower, item);
+            bool isEquipped = !inInventory && IsEquippedWeapon(thrower, item);
+
+            if (!inInventory && !isEquipped)
             {
                 failReason = "ThrowItem_Fail_NotInInventory".Translate();
+                return 0;
+            }
+
+            if (isEquipped && !EquipmentUtility.QuestLodgerCanUnequip(item, thrower))
+            {
+                failReason = "ThrowItem_Fail_CannotUnequip".Translate();
                 return 0;
             }
 
@@ -84,6 +157,12 @@ namespace ThrowItem
                     unitMass.ToString("0.##"),
                     maxWeight.ToString("0.##"));
                 return 0;
+            }
+
+            if (isEquipped)
+            {
+                failReason = null;
+                return 1;
             }
 
             int maxByWeight = unitMass <= 0.0001f
@@ -144,6 +223,7 @@ namespace ThrowItem
             bool hasDirectLOS = GenSight.LineOfSight(thrower.Position, target.Position, map, skipFirstCell: true);
             if (hasDirectLOS)
             {
+                // Direct line of sight (not over a wall): always allowed even if both cells are roofed
                 failReason = null;
                 isOverWall = false;
                 return true;
@@ -156,10 +236,17 @@ namespace ThrowItem
                 return false;
             }
 
-            // Throwing over walls is enabled, but disallowed if any roof exists on thrower, target, or flight path
-            if (HasAnyRoofAlongThrowPath(thrower.Position, target.Position, map))
+            // Over-wall throw is disallowed if either thrower's cell or target's cell is roofed
+            if (thrower.Position.Roofed(map) || target.Position.Roofed(map))
             {
                 failReason = "ThrowItem_Fail_RoofBlocked".Translate();
+                return false;
+            }
+
+            // Endpoints are both unroofed: thin roofs in between are fine, but thick roofs (overhead mountain) still block
+            if (HasThickRoofAlongThrowPath(thrower.Position, target.Position, map))
+            {
+                failReason = "ThrowItem_Fail_ThickRoofBlocked".Translate();
                 return false;
             }
 
@@ -168,26 +255,16 @@ namespace ThrowItem
             return true;
         }
 
-        public static bool HasAnyRoofAlongThrowPath(IntVec3 start, IntVec3 end, Map map)
+        public static bool HasThickRoofAlongThrowPath(IntVec3 start, IntVec3 end, Map map)
         {
             if (map == null)
             {
                 return true;
             }
 
-            if (start.InBounds(map) && start.Roofed(map))
-            {
-                return true;
-            }
-
-            if (end.InBounds(map) && end.Roofed(map))
-            {
-                return true;
-            }
-
             foreach (IntVec3 cell in GenSight.PointsOnLineOfSight(start, end))
             {
-                if (cell.InBounds(map) && cell.Roofed(map))
+                if (IsThickRoofed(cell, map))
                 {
                     return true;
                 }
@@ -195,7 +272,7 @@ namespace ThrowItem
 
             foreach (IntVec3 cell in GenSight.BresenhamCellsBetween(start, end))
             {
-                if (cell.InBounds(map) && cell.Roofed(map))
+                if (IsThickRoofed(cell, map))
                 {
                     return true;
                 }
@@ -204,9 +281,15 @@ namespace ThrowItem
             return false;
         }
 
-        public static bool HasAnyInventoryItems(Pawn pawn)
+        private static bool IsThickRoofed(IntVec3 cell, Map map)
         {
-            return pawn?.inventory?.innerContainer != null && pawn.inventory.innerContainer.Count > 0;
+            if (!cell.InBounds(map))
+            {
+                return false;
+            }
+
+            RoofDef roof = cell.GetRoof(map);
+            return roof != null && roof.isThickRoof;
         }
 
         public static string FormatThingWithCount(Thing item, int count)
@@ -218,6 +301,21 @@ namespace ThrowItem
 
             string baseName = item.LabelNoCount;
             return count > 1 ? $"{baseName} x{count}" : baseName;
+        }
+
+        public static string FormatSourceMenuLabel(Pawn thrower, Thing item)
+        {
+            if (item == null)
+            {
+                return string.Empty;
+            }
+
+            if (IsEquippedWeapon(thrower, item))
+            {
+                return "ThrowItem_Menu_EquippedTag".Translate(item.LabelCap);
+            }
+
+            return item.LabelCap;
         }
 
         public static void OrderThrowJob(Pawn thrower, Pawn target, Thing item, int count)
@@ -266,30 +364,26 @@ namespace ThrowItem
 
         public static void OpenItemPickerForTarget(Pawn thrower, Pawn target)
         {
-            if (thrower?.inventory?.innerContainer == null || thrower.inventory.innerContainer.Count == 0)
+            if (!HasAnyThrowableSources(thrower))
             {
                 return;
             }
 
             List<FloatMenuOption> options = new List<FloatMenuOption>();
-            foreach (Thing item in thrower.inventory.innerContainer)
+            foreach (Thing item in GetThrowableSourceItems(thrower))
             {
-                if (item == null || item.Destroyed)
-                {
-                    continue;
-                }
-
                 Thing localItem = item;
+                string displayName = FormatSourceMenuLabel(thrower, localItem);
                 int maxCount = GetMaxThrowableCount(thrower, localItem, out string failReason);
                 if (maxCount <= 0)
                 {
-                    string disabledLabel = "ThrowItem_Menu_ItemEntryDisabled".Translate(localItem.LabelCap, failReason);
+                    string disabledLabel = "ThrowItem_Menu_ItemEntryDisabled".Translate(displayName, failReason);
                     options.Add(new FloatMenuOption(disabledLabel, null, localItem, Color.gray));
                 }
                 else
                 {
                     float unitMass = Mathf.Max(0f, localItem.GetStatValue(StatDefOf.Mass));
-                    string label = "ThrowItem_Menu_ItemEntry".Translate(localItem.LabelCap, unitMass.ToString("0.##"));
+                    string label = "ThrowItem_Menu_ItemEntry".Translate(displayName, unitMass.ToString("0.##"));
                     options.Add(new FloatMenuOption(label, () =>
                     {
                         ChooseCountThen(thrower, localItem, count => OrderThrowJob(thrower, target, localItem, count));
@@ -307,7 +401,7 @@ namespace ThrowItem
 
         public static void OpenItemPickerForTargeting(Pawn thrower)
         {
-            if (thrower?.inventory?.innerContainer == null || thrower.inventory.innerContainer.Count == 0)
+            if (!HasAnyThrowableSources(thrower))
             {
                 return;
             }
@@ -315,25 +409,21 @@ namespace ThrowItem
             List<Thing> throwableItems = new List<Thing>();
             List<FloatMenuOption> options = new List<FloatMenuOption>();
 
-            foreach (Thing item in thrower.inventory.innerContainer)
+            foreach (Thing item in GetThrowableSourceItems(thrower))
             {
-                if (item == null || item.Destroyed)
-                {
-                    continue;
-                }
-
                 Thing localItem = item;
+                string displayName = FormatSourceMenuLabel(thrower, localItem);
                 int maxCount = GetMaxThrowableCount(thrower, localItem, out string failReason);
                 if (maxCount <= 0)
                 {
-                    string disabledLabel = "ThrowItem_Menu_ItemEntryDisabled".Translate(localItem.LabelCap, failReason);
+                    string disabledLabel = "ThrowItem_Menu_ItemEntryDisabled".Translate(displayName, failReason);
                     options.Add(new FloatMenuOption(disabledLabel, null, localItem, Color.gray));
                 }
                 else
                 {
                     throwableItems.Add(localItem);
                     float unitMass = Mathf.Max(0f, localItem.GetStatValue(StatDefOf.Mass));
-                    string label = "ThrowItem_Menu_ItemEntry".Translate(localItem.LabelCap, unitMass.ToString("0.##"));
+                    string label = "ThrowItem_Menu_ItemEntry".Translate(displayName, unitMass.ToString("0.##"));
                     options.Add(new FloatMenuOption(label, () =>
                     {
                         ChooseCountThen(thrower, localItem, count =>
@@ -342,7 +432,7 @@ namespace ThrowItem
                 }
             }
 
-            // Shortcut: if the pawn only has 1 item in inventory and it is throwable, skip the picker menu
+            // Shortcut: if the pawn only has 1 throwable item total, skip the picker menu
             if (options.Count == 1 && throwableItems.Count == 1)
             {
                 Thing onlyItem = throwableItems[0];
@@ -361,7 +451,7 @@ namespace ThrowItem
 
         public static FloatMenuOption BuildGearContextMenuOption(Pawn thrower, Thing item)
         {
-            if (thrower == null || item == null || !IsInPawnInventory(thrower, item))
+            if (thrower == null || item == null || !IsThrowableSourceOnPawn(thrower, item))
             {
                 return null;
             }

@@ -26,7 +26,7 @@ namespace ThrowItem
             if (__instance == null
                 || !__instance.Spawned
                 || !__instance.IsColonistPlayerControlled
-                || !ThrowUtility.HasAnyInventoryItems(__instance))
+                || !ThrowUtility.HasAnyThrowableSources(__instance))
             {
                 yield break;
             }
