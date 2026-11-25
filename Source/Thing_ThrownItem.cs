@@ -9,6 +9,8 @@ namespace ThrowItem
     [StaticConstructorOnStartup]
     public class Thing_ThrownItem : Thing, IThingHolder
     {
+        private const float MaxTargetTrackDrift = 8.0f;
+
         private static readonly Material ShadowMaterial = LoadShadowMaterial();
 
         private static Material LoadShadowMaterial()
@@ -19,6 +21,7 @@ namespace ThrowItem
 
         private ThingOwner<Thing> innerContainer;
         private Vector3 origin;
+        private Vector3 initialDestination;
         private Vector3 destination;
         private Pawn targetPawn;
         private int totalFlightTicks = 1;
@@ -34,7 +37,7 @@ namespace ThrowItem
 
         public Thing_ThrownItem()
         {
-            innerContainer = new ThingOwner<Thing>(this, oneStackOnly: true, LookMode.Deep);
+            innerContainer = new ThingOwner<Thing>(this, oneStackOnly: true, LookMode.Deep, removeContentsIfDestroyed: true);
         }
 
         public static Thing_ThrownItem Launch(Pawn thrower, Pawn target, Thing item, bool overWall)
@@ -47,6 +50,7 @@ namespace ThrowItem
             flying.targetPawn = target;
             flying.destination = target.DrawPos;
             flying.destination.y = AltitudeLayer.Projectile.AltitudeFor();
+            flying.initialDestination = flying.destination;
             flying.isOverWall = overWall;
             flying.ticksElapsed = 0;
 
@@ -62,6 +66,11 @@ namespace ThrowItem
             }
 
             flying.totalFlightTicks = Mathf.Max(6, Mathf.RoundToInt(flightSeconds * 60f));
+
+            if (item.Spawned)
+            {
+                item.DeSpawn(DestroyMode.Vanish);
+            }
 
             if (item.holdingOwner != null)
             {
@@ -88,14 +97,28 @@ namespace ThrowItem
         public override void ExposeData()
         {
             base.ExposeData();
-            Scribe_Deep.Look(ref innerContainer, "innerContainer", this, true, LookMode.Deep);
+            Scribe_Deep.Look(ref innerContainer, "innerContainer", this, true, LookMode.Deep, true);
             Scribe_Values.Look(ref origin, "origin");
+            Scribe_Values.Look(ref initialDestination, "initialDestination");
             Scribe_Values.Look(ref destination, "destination");
             Scribe_References.Look(ref targetPawn, "targetPawn");
             Scribe_Values.Look(ref totalFlightTicks, "totalFlightTicks", 1);
             Scribe_Values.Look(ref ticksElapsed, "ticksElapsed", 0);
             Scribe_Values.Look(ref isOverWall, "isOverWall", false);
             Scribe_Values.Look(ref hasArrived, "hasArrived", false);
+
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                if (innerContainer == null)
+                {
+                    innerContainer = new ThingOwner<Thing>(this, oneStackOnly: true, LookMode.Deep, removeContentsIfDestroyed: true);
+                }
+
+                if (initialDestination == Vector3.zero)
+                {
+                    initialDestination = destination;
+                }
+            }
         }
 
         protected override void TickInterval(int delta)
@@ -107,11 +130,18 @@ namespace ThrowItem
                 return;
             }
 
-            // Track moving receiver while still on the same map
+            // Track moving receiver while still on the same map and within reasonable drift distance
             if (targetPawn != null && targetPawn.Spawned && targetPawn.Map == Map && !targetPawn.Dead)
             {
                 Vector3 targetDrawPos = targetPawn.DrawPos;
-                destination = new Vector3(targetDrawPos.x, AltitudeLayer.Projectile.AltitudeFor(), targetDrawPos.z);
+                float drift = Vector3.Distance(
+                    new Vector3(initialDestination.x, 0f, initialDestination.z),
+                    new Vector3(targetDrawPos.x, 0f, targetDrawPos.z));
+
+                if (drift <= MaxTargetTrackDrift)
+                {
+                    destination = new Vector3(targetDrawPos.x, AltitudeLayer.Projectile.AltitudeFor(), targetDrawPos.z);
+                }
             }
 
             ticksElapsed += delta;
@@ -193,14 +223,26 @@ namespace ThrowItem
             if (item != null && map != null)
             {
                 string itemLabel = item.LabelShort;
-                int itemCount = item.stackCount;
+                ThingDef itemDef = item.def;
+                bool isWeapon = itemDef.IsWeapon;
+                int totalCount = item.stackCount;
                 innerContainer.Remove(item);
 
                 // Reset owner-specific CE-MagazineFed metadata since the item has left its original owner
                 CECompatUtility.ResetMagazinePlanIndex(item);
                 CECompatUtility.OnWeaponThrownFromOwner(item);
 
-                IntVec3 dropCell = targetPawn != null && targetPawn.Spawned && targetPawn.Map == map
+                // Determine whether receiver is actually still near the landing point
+                bool receiverInCatchRange = targetPawn != null
+                    && targetPawn.Spawned
+                    && targetPawn.Map == map
+                    && !targetPawn.Dead
+                    && !targetPawn.Downed
+                    && Vector3.Distance(
+                        new Vector3(destination.x, 0f, destination.z),
+                        new Vector3(targetPawn.DrawPos.x, 0f, targetPawn.DrawPos.z)) <= 2.5f;
+
+                IntVec3 dropCell = receiverInCatchRange
                     ? targetPawn.Position
                     : destination.ToIntVec3();
 
@@ -209,50 +251,70 @@ namespace ThrowItem
                     dropCell = Position;
                 }
 
-                bool canReceivePawn = targetPawn != null
-                    && targetPawn.Spawned
-                    && targetPawn.Map == map
-                    && !targetPawn.Dead
-                    && !targetPawn.Downed;
-
                 bool noCapacity = false;
                 bool equippedAsPrimary = false;
                 bool addedToInventory = false;
+                Thing remainderToDrop = item;
 
-                if (canReceivePawn)
+                if (receiverInCatchRange)
                 {
                     noCapacity = !CECompatUtility.CanFitInInventory(targetPawn, item);
                     if (!noCapacity)
                     {
-                        // If receiving a weapon while unarmed, automatically equip it when eligible
-                        if (CanAutoEquipWeapon(targetPawn, item) && item is ThingWithComps weapon)
+                        // If receiving a weapon while unarmed, automatically equip a single unit (stackCount == 1)
+                        if (CanAutoEquipWeapon(targetPawn, item) && item is ThingWithComps)
                         {
-                            targetPawn.equipment.AddEquipment(weapon);
-                            equippedAsPrimary = true;
+                            ThingWithComps weaponToEquip;
+                            Thing remainingStack = null;
 
-                            CECompatUtility.UpdateInventory(targetPawn);
-                            CECompatUtility.NotifyHoldTrackerItem(targetPawn, weapon, itemCount);
-                            SidearmsCompatUtility.InformOfAddedPrimary(targetPawn, weapon);
-                        }
-                        else if (targetPawn.inventory?.innerContainer != null)
-                        {
-                            addedToInventory = targetPawn.inventory.innerContainer.TryAdd(item, canMergeWithExistingStacks: true);
-                            if (addedToInventory)
+                            if (item.stackCount > 1)
                             {
+                                weaponToEquip = item.SplitOff(1) as ThingWithComps;
+                                remainingStack = item;
+                            }
+                            else
+                            {
+                                weaponToEquip = (ThingWithComps)item;
+                            }
+
+                            if (weaponToEquip != null)
+                            {
+                                targetPawn.equipment.AddEquipment(weaponToEquip);
+                                equippedAsPrimary = true;
+
                                 CECompatUtility.UpdateInventory(targetPawn);
-                                CECompatUtility.NotifyHoldTrackerItem(targetPawn, item, itemCount);
-                                if (item.def.IsWeapon)
+                                CECompatUtility.NotifyHoldTrackerItem(targetPawn, weaponToEquip, 1);
+                                SidearmsCompatUtility.InformOfAddedPrimary(targetPawn, weaponToEquip);
+
+                                remainderToDrop = remainingStack;
+
+                                // Put any remaining stacked weapons (e.g. extra CE grenades) into inventory if possible
+                                if (remainingStack != null && !remainingStack.Destroyed)
                                 {
-                                    SidearmsCompatUtility.InformOfAddedSidearm(targetPawn, item);
+                                    if (TryStoreInInventory(targetPawn, remainingStack, itemDef, isWeapon))
+                                    {
+                                        remainderToDrop = null;
+                                    }
                                 }
                             }
+                        }
+                        else if (TryStoreInInventory(targetPawn, item, itemDef, isWeapon))
+                        {
+                            addedToInventory = true;
+                            remainderToDrop = null;
                         }
                     }
                 }
 
+                // Drop any item or remainder that could not be equipped or stored
+                if (remainderToDrop != null && !remainderToDrop.Destroyed)
+                {
+                    GenPlace.TryPlaceThing(remainderToDrop, dropCell, map, ThingPlaceMode.Near);
+                }
+
                 if (equippedAsPrimary)
                 {
-                    SoundDef equipSound = item.def.soundInteract ?? SoundDefOf.Standard_Drop;
+                    SoundDef equipSound = itemDef.soundInteract ?? SoundDefOf.Standard_Drop;
                     equipSound.PlayOneShot(new TargetInfo(targetPawn.Position, map));
                     MoteMaker.ThrowText(
                         targetPawn.DrawPos,
@@ -273,7 +335,6 @@ namespace ThrowItem
                 }
                 else
                 {
-                    GenPlace.TryPlaceThing(item, dropCell, map, ThingPlaceMode.Near);
                     SoundDefOf.Standard_Drop.PlayOneShot(new TargetInfo(dropCell, map));
 
                     string moteKey = noCapacity ? "ThrowItem_Mote_DroppedOverweight" : "ThrowItem_Mote_Dropped";
@@ -295,9 +356,65 @@ namespace ThrowItem
             }
         }
 
+        private static bool TryStoreInInventory(Pawn receiver, Thing item, ThingDef itemDef, bool isWeapon)
+        {
+            if (receiver?.inventory?.innerContainer == null || item == null || item.Destroyed)
+            {
+                return false;
+            }
+
+            int addedCount = item.stackCount;
+            bool added = receiver.inventory.innerContainer.TryAdd(item, canMergeWithExistingStacks: true);
+            if (!added)
+            {
+                return false;
+            }
+
+            // If TryAdd merged and destroyed `item`, locate the surviving stack in inventory before notifying mods
+            Thing liveThing = !item.Destroyed ? item : FindFirstOfDefInInventory(receiver, itemDef);
+
+            CECompatUtility.UpdateInventory(receiver);
+            if (liveThing != null && !liveThing.Destroyed)
+            {
+                CECompatUtility.NotifyHoldTrackerItem(receiver, liveThing, addedCount);
+                if (isWeapon)
+                {
+                    SidearmsCompatUtility.InformOfAddedSidearm(receiver, liveThing);
+                }
+            }
+
+            return true;
+        }
+
+        private static Thing FindFirstOfDefInInventory(Pawn pawn, ThingDef def)
+        {
+            ThingOwner<Thing> inv = pawn?.inventory?.innerContainer;
+            if (inv == null || def == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < inv.Count; i++)
+            {
+                Thing t = inv[i];
+                if (t != null && !t.Destroyed && t.def == def)
+                {
+                    return t;
+                }
+            }
+
+            return null;
+        }
+
         private static bool CanAutoEquipWeapon(Pawn receiver, Thing item)
         {
             if (receiver == null || item is not ThingWithComps weapon || !weapon.def.IsWeapon)
+            {
+                return false;
+            }
+
+            // Only auto-equip for humanlike non-prisoner pawns (avoid arming mechanoids, animals, or prisoners)
+            if (receiver.RaceProps == null || !receiver.RaceProps.Humanlike || receiver.IsPrisoner)
             {
                 return false;
             }
@@ -323,16 +440,10 @@ namespace ThrowItem
                 return false;
             }
 
-            // Do not auto-equip persona weapons that would silently force a permanent bond
-            if (EquipmentUtility.AlreadyBondedToWeapon(weapon, receiver) == false
-                && weapon.TryGetComp<CompBladelinkWeapon>() != null)
+            // Do not auto-equip unbonded persona weapons that would silently force a permanent bond
+            if (weapon.TryGetComp<CompBladelinkWeapon>() is { CodedPawn: null })
             {
-                // If the weapon has a bladelink comp and is not yet bonded to this receiver, put in inventory instead of force-bonding
-                CompBladelinkWeapon bladelink = weapon.TryGetComp<CompBladelinkWeapon>();
-                if (bladelink.CodedPawn == null)
-                {
-                    return false;
-                }
+                return false;
             }
 
             return true;

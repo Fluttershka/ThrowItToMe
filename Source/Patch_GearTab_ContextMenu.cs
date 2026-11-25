@@ -172,7 +172,10 @@ namespace ThrowItem
                     harmony.Patch(
                         drawMethod,
                         prefix: new HarmonyMethod(typeof(Patch_NiceInventoryTab_ContextMenu), nameof(EquippedItem_Draw_Prefix)),
-                        postfix: new HarmonyMethod(typeof(Patch_NiceInventoryTab_ContextMenu), nameof(EquippedItem_Draw_Postfix)));
+                        postfix: new HarmonyMethod(typeof(Patch_NiceInventoryTab_ContextMenu), nameof(EquippedItem_Draw_Postfix))
+                        {
+                            priority = Priority.Last
+                        });
                 }
             }
         }

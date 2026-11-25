@@ -325,8 +325,27 @@ namespace ThrowItem
                 return;
             }
 
+            if (!CanThrowToTarget(thrower, target, out string targetFail, out _))
+            {
+                if (!string.IsNullOrEmpty(targetFail))
+                {
+                    Messages.Message(targetFail, target, MessageTypeDefOf.RejectInput, historical: false);
+                }
+                return;
+            }
+
+            int maxAllowed = GetMaxThrowableCount(thrower, item, out string itemFail);
+            if (maxAllowed <= 0)
+            {
+                if (!string.IsNullOrEmpty(itemFail))
+                {
+                    Messages.Message(itemFail, thrower, MessageTypeDefOf.RejectInput, historical: false);
+                }
+                return;
+            }
+
             Job job = JobMaker.MakeJob(ThrowItemDefOf.ThrowItem_ThrowToPawn, target, item);
-            job.count = count;
+            job.count = Mathf.Clamp(count, 1, maxAllowed);
             thrower.jobs.TryTakeOrderedJob(job, JobTag.Misc);
         }
 

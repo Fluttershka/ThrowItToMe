@@ -6,8 +6,10 @@ namespace ThrowItem
 {
     public class ThrowItemMod : Mod
     {
+        private static readonly ThrowItemSettings FallbackSettings = new ThrowItemSettings();
+
         public static ThrowItemMod Instance { get; private set; }
-        public static ThrowItemSettings Settings => Instance.settings;
+        public static ThrowItemSettings Settings => Instance?.settings ?? FallbackSettings;
 
         private readonly ThrowItemSettings settings;
 

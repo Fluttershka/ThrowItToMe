@@ -1,3 +1,4 @@
+using UnityEngine;
 using Verse;
 
 namespace ThrowItem
@@ -30,6 +31,20 @@ namespace ThrowItem
             Scribe_Values.Look(ref allowThrowOverWalls, "allowThrowOverWalls", DefaultAllowThrowOverWalls);
             Scribe_Values.Look(ref showGizmoButton, "showGizmoButton", DefaultShowGizmoButton);
             Scribe_Values.Look(ref throwSpeed, "throwSpeed", DefaultThrowSpeed);
+
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                ClampValues();
+            }
+        }
+
+        public void ClampValues()
+        {
+            maxThrowWeight = Mathf.Clamp(maxThrowWeight, 0.1f, 50.0f);
+            maxThrowCount = Mathf.Clamp(maxThrowCount, 1, 75);
+            baseThrowRange = Mathf.Clamp(baseThrowRange, 1.0f, 20.0f);
+            rangePerShootingLevel = Mathf.Clamp(rangePerShootingLevel, 0.0f, 3.0f);
+            throwSpeed = Mathf.Clamp(throwSpeed, 8.0f, 40.0f);
         }
 
         public void Reset()
