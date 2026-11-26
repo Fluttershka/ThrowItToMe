@@ -95,14 +95,18 @@ namespace ThrowItem
                 yield break;
             }
 
-            // Quick one-click option when the thrower only has one throwable item/weapon
-            if (throwableItemTypes == 1 && singleThrowableItem != null)
+            // Quick one-click option only when the thrower has a single source item/weapon in total
+            if (totalSourceItems == 1 && throwableItemTypes == 1 && singleThrowableItem != null)
             {
                 Thing itemToThrow = singleThrowableItem;
                 int maxCount = ThrowUtility.GetMaxThrowableCount(thrower, itemToThrow, out _);
                 string itemDisplay = maxCount == 1
                     ? ThrowUtility.FormatThingWithCount(itemToThrow, 1)
                     : itemToThrow.LabelNoCount;
+                if (ThrowUtility.IsEquippedWeapon(thrower, itemToThrow))
+                {
+                    itemDisplay = "ThrowItem_Menu_EquippedTag".Translate(itemDisplay);
+                }
 
                 yield return new FloatMenuOption(
                     "ThrowItem_Menu_ThrowSpecificToPawn".Translate(itemDisplay, clickedPawn.LabelShortCap),

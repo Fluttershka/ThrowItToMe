@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
@@ -19,6 +20,11 @@ namespace ThrowItem
         private static readonly MethodInfo CanFitInInventoryMethod;
 
         private static readonly MethodInfo NotifyHoldTrackerItemMethod;
+        private static readonly MethodInfo GetHoldRecordsMethod;
+        private static readonly MethodInfo GetMagazineAwareStackCountMethod;
+        private static readonly FieldInfo HoldRecordDefField;
+        private static readonly FieldInfo HoldRecordCountField;
+        private static readonly FieldInfo HoldRecordPickedUpField;
 
         private static readonly Type CemfMagazineType;
         private static readonly FieldInfo PreferredPlanIndexField;
@@ -49,6 +55,24 @@ namespace ThrowItem
                     holdTrackerType,
                     "Notify_HoldTrackerItem",
                     new[] { typeof(Pawn), typeof(Thing), typeof(int) });
+
+                GetHoldRecordsMethod = AccessTools.Method(
+                    holdTrackerType,
+                    "GetHoldRecords",
+                    new[] { typeof(Pawn) });
+
+                GetMagazineAwareStackCountMethod = AccessTools.Method(
+                    holdTrackerType,
+                    "GetMagazineAwareStackCount",
+                    new[] { typeof(Pawn), typeof(ThingDef) });
+            }
+
+            Type holdRecordType = AccessTools.TypeByName("CombatExtended.HoldRecord");
+            if (holdRecordType != null)
+            {
+                HoldRecordDefField = AccessTools.Field(holdRecordType, "_def");
+                HoldRecordCountField = AccessTools.Field(holdRecordType, "count");
+                HoldRecordPickedUpField = AccessTools.Field(holdRecordType, "pickedUp");
             }
 
             CemfMagazineType = AccessTools.TypeByName("CE_MagazineFed.Thing_CEMagazine");
@@ -210,29 +234,126 @@ namespace ThrowItem
         }
 
         /// <summary>
-        /// Notifies CE's HoldTracker that the receiver was intentionally given this item,
-        /// preventing undrafted pawns with a CE Loadout from immediately dropping non-loadout items.
-        /// Skips CE-MagazineFed magazines because CE-MagazineFed manages magazine HoldTracker protection itself.
+        /// Counts how many units of <paramref name="def"/> the pawn already carries BEFORE adding a thrown item.
         /// </summary>
-        public static void NotifyHoldTrackerItem(Pawn receiver, Thing item, int count)
+        public static int GetExistingHoldableCount(Pawn pawn, ThingDef def)
         {
-            if (NotifyHoldTrackerItemMethod == null || receiver == null || item == null || count < 1)
+            if (pawn == null || def == null)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            if (GetMagazineAwareStackCountMethod != null)
+            {
+                try
+                {
+                    count = (int)GetMagazineAwareStackCountMethod.Invoke(null, new object[] { pawn, def });
+                }
+                catch
+                {
+                    count = pawn.inventory?.innerContainer?.TotalStackCountOfDef(def) ?? 0;
+                }
+            }
+            else
+            {
+                count = pawn.inventory?.innerContainer?.TotalStackCountOfDef(def) ?? 0;
+            }
+
+            if (pawn.equipment?.Primary != null && pawn.equipment.Primary.def == def)
+            {
+                count += 1;
+            }
+
+            return count;
+        }
+
+        private static object FindHoldRecord(IList records, ThingDef def)
+        {
+            if (records == null || def == null || HoldRecordDefField == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < records.Count; i++)
+            {
+                object rec = records[i];
+                if (rec != null && ReferenceEquals(HoldRecordDefField.GetValue(rec), def))
+                {
+                    return rec;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Registers an item received by throw in CE's HoldTracker without double-counting,
+        /// and sets <c>pickedUp = true</c> whenever the item is present in the receiver's inventory
+        /// (keeping <c>pickedUp = false</c> when only in <c>equipment.Primary</c> so CE's <c>HoldTrackerCleanUp</c>
+        /// does not prune the protection record).
+        /// </summary>
+        public static void RegisterReceivedItemInHoldTracker(
+            Pawn receiver,
+            Thing itemBeforeOrAfter,
+            int existingCountBeforeAdd,
+            int addedCount,
+            bool equippedAsPrimary)
+        {
+            if (NotifyHoldTrackerItemMethod == null || receiver == null || itemBeforeOrAfter == null || addedCount < 1)
             {
                 return;
             }
 
-            if (IsCEMagazine(item))
+            if (IsCEMagazine(itemBeforeOrAfter))
             {
                 return;
             }
 
             try
             {
-                NotifyHoldTrackerItemMethod.Invoke(null, new object[] { receiver, item, count });
+                ThingDef def = itemBeforeOrAfter.def;
+                int priorRecCount = 0;
+
+                if (GetHoldRecordsMethod != null && HoldRecordCountField != null)
+                {
+                    IList preRecords = GetHoldRecordsMethod.Invoke(null, new object[] { receiver }) as IList;
+                    object preRec = FindHoldRecord(preRecords, def);
+                    if (preRec != null && HoldRecordCountField.GetValue(preRec) is int c)
+                    {
+                        priorRecCount = c;
+                    }
+                }
+
+                NotifyHoldTrackerItemMethod.Invoke(null, new object[] { receiver, itemBeforeOrAfter, addedCount });
+
+                if (GetHoldRecordsMethod != null && HoldRecordCountField != null)
+                {
+                    IList postRecords = GetHoldRecordsMethod.Invoke(null, new object[] { receiver }) as IList;
+                    object postRec = FindHoldRecord(postRecords, def);
+                    if (postRec != null)
+                    {
+                        int targetCount = Math.Max(existingCountBeforeAdd + addedCount, priorRecCount + addedCount);
+                        HoldRecordCountField.SetValue(postRec, targetCount);
+
+                        if (HoldRecordPickedUpField != null)
+                        {
+                            bool hasInInventory = (receiver.inventory?.innerContainer?.TotalStackCountOfDef(def) ?? 0) > 0;
+                            if (hasInInventory)
+                            {
+                                HoldRecordPickedUpField.SetValue(postRec, true);
+                            }
+                            else if (!equippedAsPrimary)
+                            {
+                                HoldRecordPickedUpField.SetValue(postRec, true);
+                            }
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Log.WarningOnce($"[ThrowItem] Failed to invoke CE Utility_HoldTracker.Notify_HoldTrackerItem: {ex.Message}", 73910424);
+                Log.WarningOnce($"[ThrowItem] Failed to register received item in CE Utility_HoldTracker: {ex.Message}", 73910424);
             }
         }
     }

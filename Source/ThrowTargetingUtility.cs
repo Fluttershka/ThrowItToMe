@@ -107,7 +107,15 @@ namespace ThrowItem
                 },
                 onUpdateAction: _ =>
                 {
-                    if (thrower.Spawned && thrower.Map == Find.CurrentMap)
+                    if (!ThrowUtility.CanThrowerThrow(thrower, out string _)
+                        || !ThrowUtility.IsThrowableSourceOnPawn(thrower, item)
+                        || thrower.Map != Find.CurrentMap)
+                    {
+                        Find.Targeter.StopTargeting();
+                        return;
+                    }
+
+                    if (thrower.Spawned)
                     {
                         float maxRange = ThrowUtility.GetMaxThrowRange(thrower);
                         GenDraw.DrawRadiusRing(thrower.Position, maxRange);

@@ -56,6 +56,12 @@ namespace ThrowItem
         private static readonly MethodInfo CanControlGetter =
             AccessTools.PropertyGetter(typeof(ITab_Pawn_Gear), "CanControl");
 
+        private static readonly FieldInfo ScrollPositionField =
+            AccessTools.Field(typeof(ITab_Pawn_Gear), "scrollPosition");
+
+        private static readonly FieldInfo TabSizeField =
+            AccessTools.Field(typeof(InspectTabBase), "size");
+
         public struct RowState
         {
             public float StartY;
@@ -117,6 +123,19 @@ namespace ThrowItem
             Event curEvent = Event.current;
             if (curEvent != null && curEvent.type == EventType.MouseDown && curEvent.button == 1 && Mouse.IsOver(rowRect))
             {
+                // Ensure the click occurred inside the visible ScrollView viewport so scrolled-out rows don't intercept clicks
+                if (TabSizeField != null && TabSizeField.GetValue(__instance) is Vector2 tabSize && tabSize.y > 40f)
+                {
+                    Vector2 scrollPos = ScrollPositionField != null && ScrollPositionField.GetValue(__instance) is Vector2 sp
+                        ? sp
+                        : Vector2.zero;
+                    float mouseY = curEvent.mousePosition.y;
+                    if (mouseY < scrollPos.y || mouseY > scrollPos.y + (tabSize.y - 40f))
+                    {
+                        return;
+                    }
+                }
+
                 FloatMenuOption opt = ThrowUtility.BuildGearContextMenuOption(pawn, thing);
                 if (opt != null)
                 {
@@ -238,11 +257,12 @@ namespace ThrowItem
                 return;
             }
 
-            // Fallback: if NiceInventoryTab did not open a FloatMenu for an equipped weapon on right-click, open one ourselves
+            // Fallback: Nice Inventory Tab opens its own menu on MouseUp via GUI.Button;
+            // only open our standalone menu on MouseUp if NiceInventoryTab did not open a FloatMenu or consume the event.
             if (eqItemGeometryField != null && eqItemGeometryField.GetValue(__instance) is Rect geom)
             {
                 Event curEvent = Event.current;
-                if (curEvent != null && curEvent.type == EventType.MouseDown && curEvent.button == 1 && Mouse.IsOver(geom))
+                if (curEvent != null && curEvent.type == EventType.MouseUp && curEvent.button == 1 && Mouse.IsOver(geom))
                 {
                     FloatMenuOption opt = ThrowUtility.BuildGearContextMenuOption(pawn, item);
                     if (opt != null)

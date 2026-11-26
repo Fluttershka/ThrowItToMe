@@ -381,6 +381,14 @@ namespace ThrowItem
             Find.WindowStack.Add(slider);
         }
 
+        public static string FormatItemMenuEntry(Pawn thrower, Thing item)
+        {
+            string displayName = FormatSourceMenuLabel(thrower, item);
+            float unitMass = Mathf.Max(0f, item.GetStatValue(StatDefOf.Mass));
+            string key = item.stackCount > 1 ? "ThrowItem_Menu_ItemEntryStack" : "ThrowItem_Menu_ItemEntry";
+            return key.Translate(displayName, unitMass.ToString("0.##"));
+        }
+
         public static void OpenItemPickerForTarget(Pawn thrower, Pawn target)
         {
             if (!HasAnyThrowableSources(thrower))
@@ -401,8 +409,7 @@ namespace ThrowItem
                 }
                 else
                 {
-                    float unitMass = Mathf.Max(0f, localItem.GetStatValue(StatDefOf.Mass));
-                    string label = "ThrowItem_Menu_ItemEntry".Translate(displayName, unitMass.ToString("0.##"));
+                    string label = FormatItemMenuEntry(thrower, localItem);
                     options.Add(new FloatMenuOption(label, () =>
                     {
                         ChooseCountThen(thrower, localItem, count => OrderThrowJob(thrower, target, localItem, count));
@@ -441,8 +448,7 @@ namespace ThrowItem
                 else
                 {
                     throwableItems.Add(localItem);
-                    float unitMass = Mathf.Max(0f, localItem.GetStatValue(StatDefOf.Mass));
-                    string label = "ThrowItem_Menu_ItemEntry".Translate(displayName, unitMass.ToString("0.##"));
+                    string label = FormatItemMenuEntry(thrower, localItem);
                     options.Add(new FloatMenuOption(label, () =>
                     {
                         ChooseCountThen(thrower, localItem, count =>

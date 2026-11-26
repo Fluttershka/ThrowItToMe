@@ -29,9 +29,11 @@
 	<ThrowItem_Menu_ThrowToNearbyPawnDisabled>无法投掷：{0}</ThrowItem_Menu_ThrowToNearbyPawnDisabled>
 	<ThrowItem_Menu_EquippedTag>{0} [已装备]</ThrowItem_Menu_EquippedTag>
 	<ThrowItem_Menu_ItemEntry>{0}（{1} kg）</ThrowItem_Menu_ItemEntry>
+	<ThrowItem_Menu_ItemEntryStack>{0}（单件 {1} kg）</ThrowItem_Menu_ItemEntryStack>
 	<ThrowItem_Menu_ItemEntryDisabled>{0}（{1}）</ThrowItem_Menu_ItemEntryDisabled>
 	<ThrowItem_Menu_NoThrowableItems>没有可投掷的物品或武器</ThrowItem_Menu_NoThrowableItems>
 	<ThrowItem_Slider_ChooseCount>要扔出多少个 {0}？（x{1}，共 {2} kg）</ThrowItem_Slider_ChooseCount>
+	<ThrowItem_JobReport>正在将 {0} 扔给 {1}。</ThrowItem_JobReport>
 
 	<!-- 瞄准提示 -->
 	<ThrowItem_Target_Valid>将 {0} 扔给 {1}（{2} 格）</ThrowItem_Target_Valid>

@@ -225,7 +225,6 @@ namespace ThrowItem
                 string itemLabel = item.LabelShort;
                 ThingDef itemDef = item.def;
                 bool isWeapon = itemDef.IsWeapon;
-                int totalCount = item.stackCount;
                 innerContainer.Remove(item);
 
                 // Reset owner-specific CE-MagazineFed metadata since the item has left its original owner
@@ -261,6 +260,8 @@ namespace ThrowItem
                     noCapacity = !CECompatUtility.CanFitInInventory(targetPawn, item);
                     if (!noCapacity)
                     {
+                        int existingBefore = CECompatUtility.GetExistingHoldableCount(targetPawn, itemDef);
+
                         // If receiving a weapon while unarmed, automatically equip a single unit (stackCount == 1)
                         if (CanAutoEquipWeapon(targetPawn, item) && item is ThingWithComps)
                         {
@@ -283,7 +284,12 @@ namespace ThrowItem
                                 equippedAsPrimary = true;
 
                                 CECompatUtility.UpdateInventory(targetPawn);
-                                CECompatUtility.NotifyHoldTrackerItem(targetPawn, weaponToEquip, 1);
+                                CECompatUtility.RegisterReceivedItemInHoldTracker(
+                                    targetPawn,
+                                    weaponToEquip,
+                                    existingBefore,
+                                    1,
+                                    equippedAsPrimary: true);
                                 SidearmsCompatUtility.InformOfAddedPrimary(targetPawn, weaponToEquip);
 
                                 remainderToDrop = remainingStack;
@@ -291,14 +297,14 @@ namespace ThrowItem
                                 // Put any remaining stacked weapons (e.g. extra CE grenades) into inventory if possible
                                 if (remainingStack != null && !remainingStack.Destroyed)
                                 {
-                                    if (TryStoreInInventory(targetPawn, remainingStack, itemDef, isWeapon))
+                                    if (TryStoreInInventory(targetPawn, remainingStack, itemDef, isWeapon, existingBefore + 1))
                                     {
                                         remainderToDrop = null;
                                     }
                                 }
                             }
                         }
-                        else if (TryStoreInInventory(targetPawn, item, itemDef, isWeapon))
+                        else if (TryStoreInInventory(targetPawn, item, itemDef, isWeapon, existingBefore))
                         {
                             addedToInventory = true;
                             remainderToDrop = null;
@@ -356,7 +362,7 @@ namespace ThrowItem
             }
         }
 
-        private static bool TryStoreInInventory(Pawn receiver, Thing item, ThingDef itemDef, bool isWeapon)
+        private static bool TryStoreInInventory(Pawn receiver, Thing item, ThingDef itemDef, bool isWeapon, int existingCountBeforeAdd)
         {
             if (receiver?.inventory?.innerContainer == null || item == null || item.Destroyed)
             {
@@ -376,7 +382,12 @@ namespace ThrowItem
             CECompatUtility.UpdateInventory(receiver);
             if (liveThing != null && !liveThing.Destroyed)
             {
-                CECompatUtility.NotifyHoldTrackerItem(receiver, liveThing, addedCount);
+                CECompatUtility.RegisterReceivedItemInHoldTracker(
+                    receiver,
+                    liveThing,
+                    existingCountBeforeAdd,
+                    addedCount,
+                    equippedAsPrimary: false);
                 if (isWeapon)
                 {
                     SidearmsCompatUtility.InformOfAddedSidearm(receiver, liveThing);

@@ -15,6 +15,23 @@ namespace ThrowItem
         private Pawn TargetPawn => job.GetTarget(TargetPawnInd).Pawn;
         private Thing ItemToThrow => job.GetTarget(ItemInd).Thing;
 
+        public override string GetReport()
+        {
+            Thing item = ItemToThrow;
+            Pawn target = TargetPawn;
+            if (item != null && target != null)
+            {
+                int cnt = ThrowUtility.IsEquippedWeapon(pawn, item)
+                    ? 1
+                    : Mathf.Clamp(job.count > 0 ? job.count : 1, 1, Mathf.Max(1, item.stackCount));
+                return "ThrowItem_JobReport".Translate(
+                    ThrowUtility.FormatThingWithCount(item, cnt),
+                    target.LabelShortCap);
+            }
+
+            return base.GetReport();
+        }
+
         public override bool TryMakePreToilReservations(bool errorOnFailed)
         {
             // Do not reserve the target pawn (avoid interrupting what the receiver is doing)
